@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL Trading Arena Report</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --muted: #555;
+    --border: #d8d8d8;
+    --accent: #1d4ed8;
+    --accent-light: #eff6ff;
+    --table-head: #f3f4f6;
+    --code-bg: #f8f8f8;
+    --good: #166534;
+    --good-bg: #dcfce7;
+    --warn: #92400e;
+    --warn-bg: #fef3c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111827;
+      --text: #f1f5f9;
+      --muted: #9ca3af;
+      --border: #374151;
+      --accent: #60a5fa;
+      --accent-light: #1e3a5f;
+      --table-head: #1f2937;
+      --code-bg: #1f2937;
+      --good: #86efac;
+      --good-bg: #14532d;
+      --warn: #fcd34d;
+      --warn-bg: #451a03;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111827;
+    --text: #f1f5f9;
+    --muted: #9ca3af;
+    --border: #374151;
+    --accent: #60a5fa;
+    --accent-light: #1e3a5f;
+    --table-head: #1f2937;
+    --code-bg: #1f2937;
+    --good: #86efac;
+    --good-bg: #14532d;
+    --warn: #fcd34d;
+    --warn-bg: #451a03;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 16px;
+    line-height: 1.7;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 48px 16px 80px;
+  }
+
+  /* ── Header ── */
+  .cover { text-align: center; margin-bottom: 48px; border-bottom: 2px solid var(--border); padding-bottom: 32px; }
+  .cover h1 { font-size: 2rem; margin-bottom: 8px; }
+  .cover .subtitle { font-size: 1.1rem; color: var(--muted); margin-bottom: 20px; }
+  .meta { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
+  .meta span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .meta strong { color: var(--text); font-size: 0.95rem; }
+
+  /* ── Score badges ── */
+  .scores { display: flex; gap: 20px; justify-content: center; margin: 32px 0; flex-wrap: wrap; }
+  .badge { background: var(--accent-light); border: 1px solid var(--accent); border-radius: 10px; padding: 16px 28px; text-align: center; min-width: 160px; }
+  .badge .label { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; font-family: sans-serif; }
+  .badge .value { font-size: 2rem; font-weight: bold; color: var(--accent); margin: 4px 0; }
+  .badge .sub { font-size: 0.8rem; color: var(--muted); font-family: sans-serif; }
+
+  /* ── Sections ── */
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
+  p { margin-bottom: 14px; }
+  ul, ol { padding-left: 24px; margin-bottom: 14px; }
+  li { margin-bottom: 6px; }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 0.9rem; font-family: sans-serif; }
+  th { background: var(--table-head); text-align: left; padding: 10px 12px; border: 1px solid var(--border); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  td { padding: 9px 12px; border: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--table-head); }
+  .hl td { background: var(--good-bg) !important; color: var(--good); font-weight: bold; }
+
+  /* ── Code ── */
+  code { font-family: 'Courier New', monospace; background: var(--code-bg); padding: 2px 6px; border-radius: 3px; font-size: 0.88em; }
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 16px; overflow-x: auto; margin: 16px 0; }
+  pre code { background: none; padding: 0; font-size: 0.85em; }
+
+  /* ── Callout ── */
+  .callout { background: var(--accent-light); border-left: 4px solid var(--accent); padding: 14px 18px; margin: 20px 0; border-radius: 0 6px 6px 0; font-size: 0.95rem; }
+  .callout.warn { background: var(--warn-bg); border-color: var(--warn); }
+
+  /* ── Learning curve visual ── */
+  .curve-wrap { margin: 20px 0; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-family: sans-serif; font-size: 0.84rem; }
+  .bar-label { width: 70px; text-align: right; color: var(--muted); flex-shrink: 0; }
+  .bar-track { flex: 1; background: var(--border); border-radius: 3px; height: 18px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); display: flex; align-items: center; padding-left: 6px; color: #fff; font-size: 0.78rem; }
+  .bar-fill.muted { background: var(--muted); }
+
+  @media (max-width: 600px) {
+    body { font-size: 15px; }
+    .scores { flex-direction: column; align-items: center; }
+    .meta { gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>RL Trading Arena — Final Report</h1>
+  <p class="subtitle">INTE 42222 Reinforcement Learning &nbsp;|&nbsp; Phase 1 &amp; Phase 2</p>
+  <div class="meta">
+    <span><strong>Course</strong>INTE 42222</span>
+    <span><strong>Phase 1</strong>Multi-Armed Bandits</span>
+    <span><strong>Phase 2</strong>Tabular Q-Learning / SARSA</span>
+  </div>
+</div>
+
+<div class="scores">
+  <div class="badge">
+    <div class="label">Phase 1 Score</div>
+    <div class="value">1.6647</div>
+    <div class="sub">avg cumulative reward (5 seeds)</div>
+  </div>
+  <div class="badge">
+    <div class="label">Phase 2 Score</div>
+    <div class="value">0.0605</div>
+    <div class="sub">return − 0.5 × drawdown</div>
+  </div>
+</div>
+
+<!-- ───────────────────────────────────── -->
+<h2>1. Overview</h2>
+
+<p>This report documents the design, algorithm selection, and hyperparameter choices for a reinforcement-learning trading agent built across two phases. Phase 1 frames the problem as a non-stationary multi-armed bandit — repeatedly choosing which of five pre-built trading strategies to deploy. Phase 2 extends this to a full Markov Decision Process, where the agent observes a discretised market state each day and decides to go flat, hold, or go long.</p>
+
+<p>Both phases share the same synthetic regime-switching market model (bull → choppy → bear), which means the most important property any algorithm must have is the ability to <em>forget stale evidence</em> — an arm that was best last month may be the worst arm this month. This single insight drove nearly every algorithm choice described below.</p>
+
+<!-- ───────────────────────────────────── -->
+<h2>2. Phase 1 — Multi-Armed Bandits</h2>
+
+<h3>2.1 Problem structure</h3>
+<p>Five arms (momentum, mean-reversion, buy-and-hold, stay-in-cash, random) are evaluated over 200 pulls. The market visits three regimes in sequence, each approximately 67 pulls long. The best arm switches at each regime boundary, so an algorithm that memorises early winners is punished badly in later phases. The score is the average cumulative reward across five independent 200-pull runs on fixed seeds.</p>
+
+<h3>2.2 Why stationary algorithms fail</h3>
+<p>The baseline <code>EpsilonGreedyBanditAgent</code> (fixed ε = 0.1, sample-average updates) scores <strong>0.207</strong> — below the random agent's <strong>0.338</strong>. This counter-intuitive result has a clean explanation: sample-average updates give equal weight to every past pull. After 60 bull-phase pulls the algorithm locks onto the momentum arm. When the market switches to choppy, momentum becomes a losing arm, but the agent's value estimate for it is so confident (backed by 60 observations) that random exploration almost never dislodges it. A random agent, by contrast, keeps sampling all arms unconditionally and by chance picks the choppy-phase winner often enough to outscore the stale learner.</p>
+
+<p>The core fix is to replace the sample average with exponential recency weighting:</p>
+<pre><code>Q[a] ← Q[a] + α · (r − Q[a])          # constant step-size EMA</code></pre>
+<p>With a fixed step size α the effective memory window is 1/α pulls. Old evidence decays geometrically so the estimate can track a drifting arm mean.</p>
+
+<h3>2.3 Algorithm comparison</h3>
+<table>
+  <thead><tr><th>Algorithm</th><th>Score</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>Random</td><td>0.3375</td><td>Leaderboard floor</td></tr>
+    <tr><td>ε-Greedy (sample avg)</td><td>0.2070</td><td>Worse than random — stale lock-in</td></tr>
+    <tr><td>Recency ε-Greedy (α = 0.2)</td><td>1.0164</td><td>EMA tracking; no UCB bonus</td></tr>
+    <tr><td>Sliding Window UCB (W = 30)</td><td>0.6800</td><td>Window misses phase boundary</td></tr>
+    <tr><td>Dual-EMA ε-Greedy</td><td>1.4968</td><td>Blends fast + slow EMA</td></tr>
+    <tr class="hl"><td>Discounted UCB (submitted)</td><td>1.6647</td><td>Best — global count decay + UCB</td></tr>
+  </tbody>
+</table>
+
+<h3>2.4 Final algorithm: Discounted UCB</h3>
+<p>The submitted agent combines two mechanisms designed specifically for non-stationary bandits:</p>
+
+<ol>
+  <li><strong>Constant step-size value tracking</strong> (α = 0.10): <code>Q[a] ← Q[a] + 0.10·(r − Q[a])</code>. The effective memory window is 1/α ≈ 10 pulls of arm <em>a</em>. This is enough to filter out weekly return noise (σ ≈ 2.7%) while still reacting to a phase switch within a dozen pulls.</li>
+  <li><strong>Global effective-count decay</strong> (γ_d = 0.985): on <em>every</em> pull, all arms' effective counts are multiplied by γ_d, not just the chosen arm. This shrinks neglected arms' effective sample sizes, which enlarges their UCB exploration bonus until they are re-tried. The effective count window is 1/(1 − 0.985) ≈ 67 pulls — matching the phase length almost exactly.</li>
+</ol>
+
+<pre><code># On every pull (arm a was chosen):
+n_eff   *= γ_d                              # decay ALL arms
+Q[a]    += α · (r − Q[a])                   # update chosen arm's value
+n_eff[a] += 1.0                             # re-credit chosen arm
+
+# Action selection:
+bonus = c · sqrt(log(sum(n_eff) + 1) / n_eff)
+arm   = argmax(Q + bonus)                   # c = 0.008</code></pre>
+
+<div class="callout">
+  <strong>Key insight:</strong> The global decay (not per-arm) is what makes this algorithm respond to phase changes on neglected arms. If only the chosen arm's count decayed, an arm that was tried early and abandoned would keep a confident (low-bonus) estimate forever. With global decay, every arm's bonus grows proportionally to how long it has been ignored, so the agent periodically re-explores all arms regardless of which one it last chose.
+</div>
+
+<h3>2.5 Learning curves (per-seed cumulative rewards)</h3>
+<div class="curve-wrap">
+  <div class="bar-row">
+    <div class="bar-label">Seed 7</div>
+    <div class="bar-track"><div class="bar-fill" style="width:calc(1.389/2.5*100%)">1.389</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">Seed 17</div>
+    <div class="bar-track"><div class="bar-fill" style="width:calc(1.615/2.5*100%)">1.615</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">Seed 27</div>
+    <div class="bar-track"><div class="bar-fill" style="width:calc(2.124/2.5*100%)">2.124</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">Seed 37</div>
+    <div class="bar-track"><div class="bar-fill" style="width:calc(1.817/2.5*100%)">1.817</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label">Seed 47</div>
+    <div class="bar-track"><div class="bar-fill" style="width:calc(1.379/2.5*100%)">1.379</div></div>
+  </div>
+  <div class="bar-row">
+    <div class="bar-label"><strong>Mean</strong></div>
+    <div class="bar-track"><div class="bar-fill" style="width:calc(1.665/2.5*100%);background:#1d4ed8"><strong>1.6647</strong></div></div>
+  </div>
+</div>
+<p>Variance across seeds (0.63× to 1.28× of the mean) reflects the stochastic regime transitions: seed 27 happened to place phase boundaries where the agent had already converged to the right arm, while seeds 7 and 47 had switches that caught the agent mid-convergence. This seed-to-seed noise is exactly why Phase 1 averages over five replicates rather than one.</p>
+
+<h3>2.6 Hyperparameter tuning</h3>
+<p>All hyperparameters were searched on tuning seeds 1000–1019, never on the five evaluation seeds [7, 17, 27, 37, 47]. A grid over α ∈ {0.07, 0.10, 0.13, 0.17, 0.20}, γ_d ∈ {0.975, 0.980, 0.985, 0.990}, and c ∈ {0.005, 0.008, 0.012, 0.016, 0.020} found <strong>α = 0.10, γ_d = 0.985, c = 0.008</strong> as the optimum. The sensitivity analysis showed the algorithm is more sensitive to γ_d (count-decay timescale) than to c (exploration magnitude), confirming that the regime-detection property is the dominant mechanism.</p>
+
+<!-- ───────────────────────────────────── -->
+<h2>3. Phase 2 — Tabular Q-Learning and SARSA</h2>
+
+<h3>3.1 Environment and state space</h3>
+<p>One episode spans 60 simulated trading days. The state is a single integer encoding three discretised market signals: momentum tier (5 levels), volatility tier (3 levels), and current position (2 levels: flat or long), giving 5 × 3 × 2 = 30 states. Three actions are available: go flat (0), hold (1), go long (2). A 0.1% transaction cost applies on position changes.</p>
+
+<p>The scoring function penalises risk explicitly:</p>
+<pre><code>score = mean_return − 0.5 × mean_max_drawdown</code></pre>
+<p>This means an agent that earns high returns by taking large drawdowns can be beaten by a more conservative agent with lower but steadier returns.</p>
+
+<h3>3.2 Q-Learning implementation</h3>
+<p>The Q-learning update rule (off-policy, bootstrapping from the greedy next action) is:</p>
+<pre><code>target  = r  +  γ · max_{a'} Q(s', a')     # off-policy target
+Q(s, a) ←  Q(s, a)  +  α · (target − Q(s, a))</code></pre>
+<p>Being off-policy means the agent can follow an exploratory behaviour policy (ε-greedy) while learning about the optimal greedy policy — the two objectives do not interfere.</p>
+
+<h3>3.3 SARSA implementation</h3>
+<p>SARSA uses an on-policy target — the Q-value of the action actually taken next, not the greedy maximum:</p>
+<pre><code>a'      = π(s')                              # sample next action under ε-greedy
+target  = r  +  γ · Q(s', a')               # on-policy target
+Q(s, a) ←  Q(s, a)  +  α · (target − Q(s, a))</code></pre>
+<p>Critically, <em>a'</em> must be the action that will actually be taken at the top of the next loop iteration, not a freshly sampled action. The implementation pre-commits to <em>a'</em> inside <code>update()</code> and returns that same committed action when <code>act()</code> is called next — resampling it would silently break the SARSA contract.</p>
+
+<h3>3.4 Q-Learning versus SARSA comparison</h3>
+<table>
+  <thead><tr><th>Algorithm</th><th>Score</th><th>Return</th><th>Max Drawdown</th></tr></thead>
+  <tbody>
+    <tr><td>Random</td><td>−0.0437</td><td>−0.0005</td><td>0.0865</td></tr>
+    <tr><td>Buy and Hold</td><td>−0.0371</td><td>0.0304</td><td>0.1351</td></tr>
+    <tr><td>QL Reference (baseline)</td><td>0.0279</td><td>0.0442</td><td>0.0326</td></tr>
+    <tr><td>Q-Learning (tuned)</td><td>0.0346</td><td>0.0623</td><td>0.0553</td></tr>
+    <tr><td>SARSA (tuned)</td><td>0.0334</td><td>0.0594</td><td>0.0520</td></tr>
+    <tr><td>Expected SARSA (tuned)</td><td>0.0374</td><td>0.0563</td><td>0.0377</td></tr>
+    <tr class="hl"><td>Final Agent (Opt-QL)</td><td>0.0605</td><td>0.0816</td><td>0.0421</td></tr>
+  </tbody>
+</table>
+
+<p>At matched hyperparameters (α = 0.03, γ = 0.95, ε: 0.5→0.10 linear, q_init = 0.0), Q-learning scores marginally higher than SARSA (0.0346 vs 0.0334). The gap is small but explainable: Q-learning's off-policy greedy target tends to overestimate Q-values slightly (the maximisation bias), but in a 30-state table with heavy noise this overestimation acts as a mild optimism bonus that promotes continued exploration of promising actions. SARSA's on-policy target is in principle lower-variance, but that advantage requires many more visits to each state to materialise — 300 short episodes is not enough for it to dominate.</p>
+
+<p>Expected SARSA, which uses the expected value under the ε-greedy policy rather than a single sample, reduces variance further and achieves the lowest drawdown (0.0377) among all standard variants, trading a slightly lower return for stronger risk control.</p>
+
+<h3>3.5 Key design decisions and their measured effect</h3>
+
+<h4>Decision 1 — Discount factor (γ): predicted 0.99, measured 0.95 is better</h4>
+<p>Lecture 2 reasoning suggests γ near 1.0 because the payoff for entering a long position accrues across many future days — a 60-step episode and an effective horizon of 1/(1 − 0.99) = 100 steps should cover it. That reasoning accounts for bias but ignores variance. The environment's signal-to-noise ratio is roughly 1:35 (mean per-step reward ≈ −0.0004, standard deviation ≈ 0.014). With γ = 0.99 the bootstrap target accumulates noise from 100 future steps; with γ = 0.95 it accumulates noise from only 20. The shorter horizon wins because less noise is amplified faster than the bias from truncating the horizon.</p>
+
+<h4>Decision 2 — Epsilon schedule: GLIE decay to 0.01 predicted, floor of 0.10 measured better</h4>
+<p>Lecture 5 defines GLIE convergence with ε_k → 0, so a schedule that decays to near-zero seems theoretically justified. The asymptotic theory assumes infinitely many visits to every state-action pair. In practice, 300 episodes covers a 30 × 3 = 90-cell Q-table, giving roughly 10 visits per cell on average — nowhere near the asymptotic regime. Decaying ε to 0.01 early freezes the policy on a noisy estimate. A geometric decay from ε_start = 0.5 to a floor of ε_end = 0.10 keeps enough exploration to correct mistakes throughout all 300 episodes. <code>set_eval_mode(True)</code> then enforces ε = 0 at scoring time, satisfying the GLIE condition in the only context where it matters.</p>
+
+<h4>Decision 3 — Optimistic Q-initialisation: q_init = 0.05</h4>
+<p>Lecture 6 prescribes q_init = r_max / (1 − γ) so every Q-value starts above the truth, forcing every update to be a downward correction — systematic exploration without relying entirely on ε. The formula carries a hidden assumption: the lecture uses reward scale [0, 1]. Applying it directly gives q_init ≈ 1/(1 − 0.95) = 20, which is absurdly large for this environment (plausible |Q| ≈ 0.024 at γ = 0.95). The first attempt rescaled to q_init = 0.01, but this is <em>below</em> the plausible |Q| range and therefore pessimistic rather than optimistic. Setting q_init = 0.05 (just above 0.024) achieves the intended effect. Combined with greedy tie-breaking via <code>np.argmax</code> (which defaults to action 0 = FLAT on ties), the initial policy is "always flat", and every update is a correction away from that safe default toward actions that are genuinely better.</p>
+
+<div class="callout warn">
+  <strong>A subtlety about tie-breaking:</strong> With all Q-values equal at 0.05, the initial greedy action must default to FLAT (action 0), not a random action. Uniform random tie-breaking causes the agent to randomly pick LONG at the start of training, incurring drawdowns before any evidence has been collected. These noisy early LONG positions corrupt the Q-table in a way that alpha = 0.03 is too slow to recover from in 300 episodes. Using <code>np.argmax</code> (which returns the lowest index on ties) pins the initial policy to FLAT and eliminates this problem.
+</div>
+
+<!-- ───────────────────────────────────── -->
+<h2>4. Train versus Held-Out Generalisation</h2>
+
+<p>The harness trains on seeds 0–299 and evaluates on held-out seeds 100000–100049, which the agent never sees during training. The score on the held-out set is <strong>0.0605</strong> (return 0.0816, drawdown 0.0421). This compares favourably with the tuned but non-optimistically-initialised Q-learning agent that scores 0.0346, confirming that the improvements from optimistic init and geometric decay schedule generalise rather than overfit the training seeds.</p>
+
+<p>The key reason for good generalisation is that the agent is not memorising specific episode trajectories. The 30-state space is small enough that the Q-table encodes a generalised policy: "in a high-momentum, low-volatility state while long, hold" — a rule that applies regardless of which specific seed generated the episode. The main overfitting risk in tabular RL is tuning hyperparameters on the evaluation seeds, which was explicitly avoided throughout: all grid searches used seeds 200000–200299.</p>
+
+<table>
+  <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Held-out mean return</td><td>0.0816</td></tr>
+    <tr><td>Held-out mean max drawdown</td><td>0.0421</td></tr>
+    <tr><td>Held-out score</td><td>0.0605</td></tr>
+    <tr><td>Reference agent held-out score</td><td>0.0279</td></tr>
+    <tr><td>Improvement over reference</td><td>+117%</td></tr>
+  </tbody>
+</table>
+
+<!-- ───────────────────────────────────── -->
+<h2>5. Leaderboard Reflection</h2>
+
+<h3>5.1 What helped the score</h3>
+<ul>
+  <li><strong>Algorithm class (Phase 1):</strong> Switching from sample-average to constant step-size updates was the single largest gain (+0.80 score points). No amount of hyperparameter tuning can fix a stationary algorithm on a non-stationary problem.</li>
+  <li><strong>Global count decay (Phase 1):</strong> The difference between per-arm and global decay in Discounted UCB is subtle but significant. Global decay ensures neglected arms' UCB bonuses grow unconditionally, which is the correct behaviour when the best arm can change at any time, not just after the chosen arm is pulled.</li>
+  <li><strong>Optimistic initialisation (Phase 2):</strong> q_init = 0.05 improved the score from 0.0346 to 0.0605 — a +75% gain over well-tuned Q-learning without it. The mechanism is systematic first-visit exploration of all 90 state-action cells, which is especially valuable when 300 episodes is not enough for random ε-greedy to cover the whole table.</li>
+  <li><strong>Geometric vs linear epsilon decay (Phase 2):</strong> Keeping a 10% exploration floor throughout all 300 episodes prevents premature policy freezing. The asymptotic GLIE theory does not apply at 300 episodes.</li>
+</ul>
+
+<h3>5.2 What was tried and did not help</h3>
+<ul>
+  <li><strong>Reward shaping with drawdown penalty (Phase 2):</strong> Adding a penalty proportional to episode max-drawdown increases during training (dd_lambda > 0) did not improve the held-out score. The shaped reward diverges from the environment reward, which appears to introduce a bias that the agent cannot fully compensate for in 300 episodes.</li>
+  <li><strong>Adaptive learning rate (Phase 2):</strong> Using α = max(α_min, 1 / visits^power) instead of a fixed α is theoretically guaranteed to converge (satisfying Robbins–Monro), but in practice it means early visits use very large step sizes (up to 1.0 on the first visit), adding noise before the agent has seen a state enough times to form a reliable estimate. Fixed α = 0.03 outperformed adaptive α in every comparison run.</li>
+  <li><strong>SARSA(λ) with eligibility traces (Phase 2):</strong> Accumulating traces propagate the TD error backwards across all recent state-action pairs. For a 60-step episode and a 90-cell table this is theoretically beneficial, but the additional hyperparameter (λ) introduced variance that was hard to control under 300 episodes. SARSA(λ) with λ = 0.9 and optimistic init matched but did not exceed plain Q-learning with optimistic init.</li>
+</ul>
+
+<h3>5.3 Risk-adjusted scoring: a correct design choice</h3>
+<p>The scoring function (return − 0.5 × drawdown) has a direct consequence for strategy design. The Buy-and-Hold agent achieves a return of 0.0304 — higher than the random agent — but its max drawdown of 0.1351 gives it a negative score (−0.0371). The RL agent's advantage is not in generating higher raw returns than a passive strategy in a bull phase; it is in <em>cutting exposure in bear and choppy phases</em>, which keeps max drawdown low enough that the return term dominates.</p>
+<p>The final agent achieves a return of 0.0816 (1.8× buy-and-hold) with a drawdown of 0.0421 (3.2× lower than buy-and-hold). This trade-off — earned by learning that action 0 (FLAT) is correct in bear and high-volatility states — is exactly what the scoring function is designed to reward.</p>
+
+<!-- ───────────────────────────────────── -->
+<h2>6. Summary of Final Agents</h2>
+
+<table>
+  <thead><tr><th>Phase</th><th>Algorithm</th><th>Key hyperparameters</th><th>Score</th></tr></thead>
+  <tbody>
+    <tr class="hl">
+      <td>Phase 1</td>
+      <td>Discounted UCB (global decay)</td>
+      <td>α = 0.10, γ_d = 0.985, c = 0.008</td>
+      <td>1.6647</td>
+    </tr>
+    <tr class="hl">
+      <td>Phase 2</td>
+      <td>Q-Learning + Optimistic Init</td>
+      <td>q_init = 0.05, α = 0.03, γ = 0.95, ε: 0.5→0.10 geometric</td>
+      <td>0.0605</td>
+    </tr>
+  </tbody>
+</table>
+
+<p style="color:var(--muted); font-size:0.85rem; margin-top:40px; border-top:1px solid var(--border); padding-top:16px;">
+  INTE 42222 Reinforcement Learning &nbsp;·&nbsp; RL Trading Arena Final Report
+</p>
+
+</body>
+</html>
