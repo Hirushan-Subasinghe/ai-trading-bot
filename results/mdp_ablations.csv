@@ -1,0 +1,7 @@
+config,score,mean_return,mean_max_drawdown
+QL + all improvements,0.0409,0.061,0.0401
+QL - eps decay,0.0211,0.0343,0.0263
+QL - adaptive alpha,0.0,0.0,0.0
+QL - dd shaping,0.0328,0.0583,0.0509
+SARSA + all improvements,0.0356,0.0522,0.0332
+ExpSARSA + improvements,0.0358,0.0587,0.0458

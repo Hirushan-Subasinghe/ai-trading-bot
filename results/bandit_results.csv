@@ -1,0 +1,4 @@
+agent,score,seed_7,seed_17,seed_27,seed_37,seed_47
+RandomBanditAgent,0.3375,1.3489,-0.2979,0.1366,0.1122,0.3877
+EpsilonGreedyBanditAgent,0.207,-0.1126,0.6063,-0.0978,0.4517,0.1876
+Agent,1.0164,0.1762,0.7199,2.2039,0.3596,1.6225

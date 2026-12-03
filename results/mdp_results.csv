@@ -1,0 +1,5 @@
+agent,score,mean_return,mean_max_drawdown
+RandomMDPAgent,-0.0437,-0.0005,0.0865
+BuyAndHoldMDPAgent,-0.0371,0.0304,0.1351
+QLearningReferenceAgent,0.0279,0.0442,0.0326
+Agent,0.0409,0.061,0.0401
