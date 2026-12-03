@@ -290,19 +290,59 @@ class DiscountedThompson(BanditAgent):
 # Hyperparameters chosen by experiments.py on tuning seeds 1000-1019,
 # NOT on the leaderboard seeds [7,17,27,37,47].
 # ===================================================================== #
-class Agent(DualEMABandit):
-    """Dual-EMA epsilon-greedy (eps=0.05, fast_alpha=0.2, slow_alpha=0.03, fw=0.5).
+class DiscountedUCBAgent(BanditAgent):
+    """Discounted UCB: constant-alpha value estimates + globally-decayed counts.
 
-    Blends a fast exponential moving average (reacts quickly to phase switches)
-    with a slow one (smooths the noisy weekly returns, std ~2.7%).  The blend
-    outperforms a single step-size because the market's three phases require
-    both quick detection of a switch AND noise reduction between switches.
-    Hyperparameters tuned on seeds 1000-1019 (never on the 5 eval seeds).
+    Two components work together:
+    1. Constant step-size (alpha): Q[a] += alpha*(r - Q[a]) gives exponential
+       recency weighting, so value estimates track the current phase rather than
+       averaging over all phases.
+    2. Global count decay (gamma_d): n_eff *= gamma_d on EVERY pull, not just the
+       chosen arm. This shrinks neglected arms' effective counts, making their UCB
+       bonus grow until they are re-tried — the UCB revival property on a timescale
+       matched to the regime length (~60-80 pulls).
+    c is scaled to weekly-return units (~0.03), not Hoeffding's [0,1] scale.
+    """
+
+    def __init__(self, n_arms: int, alpha: float = 0.10,
+                 gamma_d: float = 0.985, c: float = 0.008):
+        super().__init__(n_arms)
+        self.alpha = alpha
+        self.gamma_d = gamma_d
+        self.c = c
+        self.values = np.zeros(n_arms, dtype=float)
+        self.n_eff = np.zeros(n_arms, dtype=float)
+        self.raw_counts = np.zeros(n_arms, dtype=int)
+        self._rng = np.random.default_rng()
+
+    def select_arm(self) -> int:
+        untried = np.flatnonzero(self.raw_counts == 0)
+        if untried.size:
+            return int(untried[0])
+        total = self.n_eff.sum()
+        bonus = self.c * np.sqrt(np.log(total + 1.0) / self.n_eff)
+        return int(np.argmax(self.values + bonus))
+
+    def update(self, arm: int, reward: float) -> None:
+        self.n_eff *= self.gamma_d
+        self.values[arm] += self.alpha * (reward - self.values[arm])
+        self.n_eff[arm] += 1.0
+        self.raw_counts[arm] += 1
+
+
+class Agent(DiscountedUCBAgent):
+    """Discounted UCB (alpha=0.10, gamma_d=0.985, c=0.008).
+
+    Chosen over DualEMA and other variants by fine-grained grid search.
+    The effective value-memory window is ~10 pulls of the chosen arm (1/alpha)
+    and the effective count window is ~67 global pulls (1/(1-gamma_d)),
+    which covers approximately one market phase — giving the agent enough
+    history to trust its estimates but not so much that the previous phase
+    drowns out the current one.
     """
 
     def __init__(self, n_arms: int):
-        super().__init__(n_arms, epsilon=0.05, fast_alpha=0.2,
-                         slow_alpha=0.03, fast_weight=0.5)
+        super().__init__(n_arms, alpha=0.10, gamma_d=0.985, c=0.008)
 
 
 if __name__ == "__main__":

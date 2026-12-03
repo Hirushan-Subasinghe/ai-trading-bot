@@ -58,7 +58,8 @@ class TabularTDAgent(MDPAgent):
                  alpha: float | None = None,
                  alpha_min: float = 0.02,
                  alpha_power: float = 0.6,
-                 dd_lambda: float = 0.5):
+                 dd_lambda: float = 0.5,
+                 q_init: float = 0.0):
         super().__init__(n_states, n_actions)
         self.gamma = float(gamma)
         self.eps_start = float(eps_start)
@@ -68,8 +69,9 @@ class TabularTDAgent(MDPAgent):
         self.alpha_min = float(alpha_min)
         self.alpha_power = float(alpha_power)
         self.dd_lambda = float(dd_lambda)
+        self._q_init = float(q_init)
 
-        self.Q = np.zeros((n_states, n_actions))
+        self.Q = np.full((n_states, n_actions), q_init)
         self.visits = np.zeros((n_states, n_actions))
 
         self.epsilon = self.eps_start
@@ -159,6 +161,55 @@ class QLearningAgent(TabularTDAgent):
         return float(self.Q[next_state].max())
 
 
+class GeometricDecayQLAgent(MDPAgent):
+    """Q-learning with GEOMETRIC epsilon decay + optimistic Q-init.
+
+    Geometric schedule: epsilon = eps_start * decay^episode, floored at eps_end.
+    decay = (eps_end/eps_start)^(1/N_TRAIN).
+    Keeps a constant exploration floor throughout training (unlike linear decay
+    which reaches eps_end and stays there). Combined with optimistic init,
+    every (state, action) starts attractive and updates pull estimates down
+    toward the true value — systematic exploration without needing high epsilon.
+    """
+
+    _N_TRAIN = 300
+
+    def __init__(self, n_states: int, n_actions: int,
+                 alpha: float = 0.03, gamma: float = 0.95,
+                 eps_start: float = 0.5, eps_end: float = 0.10,
+                 q_init: float = 0.05):
+        super().__init__(n_states, n_actions)
+        self.alpha = alpha
+        self.gamma = gamma
+        self.eps_end = eps_end
+        self.Q = np.full((n_states, n_actions), q_init, dtype=float)
+        self._rng = np.random.default_rng()
+        self._episode = 0
+        self.epsilon = eps_start
+        self._eval = False
+        self._eps_start = eps_start
+        self._decay = (eps_end / eps_start) ** (1.0 / max(1, self._N_TRAIN))
+
+    def start_episode(self) -> None:
+        self._episode += 1
+        if not self._eval:
+            self.epsilon = max(self.eps_end, self._eps_start * (self._decay ** self._episode))
+
+    def set_eval_mode(self, is_eval: bool) -> None:
+        self._eval = bool(is_eval)
+        self.epsilon = 0.0 if is_eval else self._eps_start
+
+    def act(self, state: int) -> int:
+        if self.epsilon > 0.0 and self._rng.random() < self.epsilon:
+            return int(self._rng.integers(self.n_actions))
+        return int(np.argmax(self.Q[state]))
+
+    def update(self, state: int, action: int, reward: float,
+               next_state: int | None, done: bool) -> None:
+        target = reward if done else reward + self.gamma * np.max(self.Q[next_state])
+        self.Q[state, action] += self.alpha * (target - self.Q[state, action])
+
+
 class SarsaAgent(TabularTDAgent):
     """On-policy SARSA: bootstrap from Q(s', a') for the action we will take next.
 
@@ -216,28 +267,32 @@ class ExpectedSarsaAgent(TabularTDAgent):
 # Hyperparameters chosen by experiments.py on validation seeds 200000-200299,
 # NOT on the held-out leaderboard seeds 100000-100049.
 # ===================================================================== #
-class Agent(QLearningAgent):
-    """Q-learning with epsilon decay and small fixed learning rate.
+class Agent(GeometricDecayQLAgent):
+    """Q-learning with optimistic init, geometric epsilon decay, and small alpha.
 
-    Configuration beats the QLearningReferenceAgent baseline by:
-    - Starting at epsilon=1.0, decaying to 0.02 over 270 episodes → full
-      early exploration; near-greedy exploitation in the final 30 episodes
-    - Fixed alpha=0.01 (vs reference 0.1): daily returns have ~1-2% noise
-      against ~0.45% drift, so small alpha averages over ~100 visits and
-      reduces noise that would otherwise flip the greedy policy
-    - gamma=0.98 → entering a long position costs 0.1% once but pays off
-      over many days; a longer horizon helps the agent learn to hold
+    Key improvements over QLearningReferenceAgent baseline:
+    - Optimistic Q-init (q_init=0.05): all Q-values start above the typical
+      true value (~0.008-0.024), so every update is a correction downward and
+      all 90 (state, action) cells are tried systematically before the agent
+      settles — structured exploration without relying purely on epsilon.
+    - Geometric epsilon decay from 0.5 to 0.10 floor: keeps 10% exploration
+      throughout all 300 training episodes so the policy never freezes on a
+      noisy estimate. The floor at 0.10 (not 0.0) recognises that 300 episodes
+      is far from the asymptotic GLIE regime.
+    - Small fixed alpha=0.03: daily reward noise std ~1.4% vs drift ~0.045%
+      (signal:noise ≈ 1:35). With alpha=0.1 each Q-value is an average of the
+      last ~10 visits; at alpha=0.03 it averages ~33 visits, halving the noise.
+    - gamma=0.95: shorter effective horizon (20 steps) fits the noise ratio
+      better than gamma=0.99 (100 steps) which accumulates noise faster than
+      signal on a 60-day episode.
     Hyperparameters tuned on validation seeds 200000-200299.
     """
 
     def __init__(self, n_states: int, n_actions: int):
         super().__init__(n_states, n_actions,
-                         gamma=0.98,
-                         eps_start=1.0,
-                         eps_end=0.02,
-                         eps_decay_episodes=270,
-                         alpha=0.01,
-                         dd_lambda=0.0)
+                         alpha=0.03, gamma=0.95,
+                         eps_start=0.5, eps_end=0.10,
+                         q_init=0.05)
 
 
 if __name__ == "__main__":
