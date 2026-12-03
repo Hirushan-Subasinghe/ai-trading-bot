@@ -217,24 +217,27 @@ class ExpectedSarsaAgent(TabularTDAgent):
 # NOT on the held-out leaderboard seeds 100000-100049.
 # ===================================================================== #
 class Agent(QLearningAgent):
-    """Q-learning with epsilon decay, adaptive alpha, and drawdown shaping.
+    """Q-learning with epsilon decay and small fixed learning rate.
 
     Configuration beats the QLearningReferenceAgent baseline by:
-    - Starting at epsilon=1.0 and decaying to 0.02 → thorough early exploration
-    - Adaptive step size (visit-count schedule) → less noise after many visits
-    - gamma=0.97 → longer time horizon rewards entering a long position
-    - dd_lambda=0.5 → training objective matches the leaderboard penalty weight
+    - Starting at epsilon=1.0, decaying to 0.02 over 270 episodes → full
+      early exploration; near-greedy exploitation in the final 30 episodes
+    - Fixed alpha=0.01 (vs reference 0.1): daily returns have ~1-2% noise
+      against ~0.45% drift, so small alpha averages over ~100 visits and
+      reduces noise that would otherwise flip the greedy policy
+    - gamma=0.98 → entering a long position costs 0.1% once but pays off
+      over many days; a longer horizon helps the agent learn to hold
+    Hyperparameters tuned on validation seeds 200000-200299.
     """
 
     def __init__(self, n_states: int, n_actions: int):
         super().__init__(n_states, n_actions,
-                         gamma=0.95,
+                         gamma=0.98,
                          eps_start=1.0,
                          eps_end=0.02,
-                         eps_decay_episodes=250,
-                         alpha_min=0.02,
-                         alpha_power=0.6,
-                         dd_lambda=0.3)
+                         eps_decay_episodes=270,
+                         alpha=0.01,
+                         dd_lambda=0.0)
 
 
 if __name__ == "__main__":

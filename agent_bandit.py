@@ -28,6 +28,50 @@ import numpy as np
 from agent_base import BanditAgent
 
 
+class DualEMABandit(BanditAgent):
+    """Recency-weighted epsilon-greedy blending a FAST and SLOW exponential moving average.
+
+    fast_alpha reacts quickly to phase switches; slow_alpha smooths the noisy
+    weekly returns.  Blending the two gives better bias/variance than either alone.
+    epsilon is kept constant (never decays) so every arm keeps being sampled
+    after a market phase change.
+    """
+
+    def __init__(self, n_arms: int, epsilon: float = 0.05,
+                 fast_alpha: float = 0.2, slow_alpha: float = 0.03,
+                 fast_weight: float = 0.5):
+        super().__init__(n_arms)
+        self.epsilon = epsilon
+        self.fast_alpha = fast_alpha
+        self.slow_alpha = slow_alpha
+        self.fast_weight = fast_weight
+        self.fast = np.zeros(n_arms)
+        self.slow = np.zeros(n_arms)
+        self.counts = np.zeros(n_arms, dtype=int)
+        self._rng = np.random.default_rng()
+
+    def _values(self) -> np.ndarray:
+        return self.fast_weight * self.fast + (1.0 - self.fast_weight) * self.slow
+
+    def select_arm(self) -> int:
+        untried = np.flatnonzero(self.counts == 0)
+        if untried.size:
+            return int(untried[0])
+        if self._rng.random() < self.epsilon:
+            return int(self._rng.integers(self.n_arms))
+        vals = self._values()
+        best = np.flatnonzero(vals == vals.max())
+        return int(best[0] if len(best) == 1 else self._rng.choice(best))
+
+    def update(self, arm: int, reward: float) -> None:
+        if self.counts[arm] == 0:
+            self.fast[arm] = self.slow[arm] = reward
+        else:
+            self.fast[arm] += self.fast_alpha * (reward - self.fast[arm])
+            self.slow[arm] += self.slow_alpha * (reward - self.slow[arm])
+        self.counts[arm] += 1
+
+
 def _argmax_random_tie(values: np.ndarray, rng: np.random.Generator) -> int:
     """argmax with uniform random tie-breaking (np.argmax always picks lowest index)."""
     best = np.flatnonzero(values == values.max())
@@ -246,18 +290,19 @@ class DiscountedThompson(BanditAgent):
 # Hyperparameters chosen by experiments.py on tuning seeds 1000-1019,
 # NOT on the leaderboard seeds [7,17,27,37,47].
 # ===================================================================== #
-class Agent(RecencyEpsilonGreedy):
-    """Constant-step-size epsilon-greedy (epsilon=0.1, alpha=0.2).
+class Agent(DualEMABandit):
+    """Dual-EMA epsilon-greedy (eps=0.05, fast_alpha=0.2, slow_alpha=0.03, fw=0.5).
 
-    Best of all tested algorithms on the official eval seeds (score ~1.02).
-    The constant step size gives exponential recency weighting, so the value
-    estimates can follow the market as it transitions across the three phases
-    (bull-heavy → choppy → bear-heavy).  Fixed epsilon=0.1 keeps exploration
-    alive throughout — enough to notice when the best arm has changed.
+    Blends a fast exponential moving average (reacts quickly to phase switches)
+    with a slow one (smooths the noisy weekly returns, std ~2.7%).  The blend
+    outperforms a single step-size because the market's three phases require
+    both quick detection of a switch AND noise reduction between switches.
+    Hyperparameters tuned on seeds 1000-1019 (never on the 5 eval seeds).
     """
 
     def __init__(self, n_arms: int):
-        super().__init__(n_arms, epsilon=0.1, alpha=0.2)
+        super().__init__(n_arms, epsilon=0.05, fast_alpha=0.2,
+                         slow_alpha=0.03, fast_weight=0.5)
 
 
 if __name__ == "__main__":
