@@ -62,20 +62,16 @@
     padding: 48px 16px 80px;
   }
 
-  /* ── Header ── */
-  .cover { text-align: center; margin-bottom: 48px; border-bottom: 2px solid var(--border); padding-bottom: 32px; }
-  .cover h1 { font-size: 2rem; margin-bottom: 8px; }
-  .cover .subtitle { font-size: 1.1rem; color: var(--muted); margin-bottom: 20px; }
-  .meta { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); }
-  .meta span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .meta strong { color: var(--text); font-size: 0.95rem; }
-
-  /* ── Score badges ── */
-  .scores { display: flex; gap: 20px; justify-content: center; margin: 32px 0; flex-wrap: wrap; }
-  .badge { background: var(--accent-light); border: 1px solid var(--accent); border-radius: 10px; padding: 16px 28px; text-align: center; min-width: 160px; }
-  .badge .label { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; font-family: sans-serif; }
-  .badge .value { font-size: 2rem; font-weight: bold; color: var(--accent); margin: 4px 0; }
-  .badge .sub { font-size: 0.8rem; color: var(--muted); font-family: sans-serif; }
+  /* ── Cover ── */
+  .cover { text-align: center; padding: 96px 0 64px; margin-bottom: 48px; border-bottom: 1px solid var(--border); }
+  .cover-course { font-family: sans-serif; font-size: 0.8rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 40px; }
+  .cover h1 { font-size: 2.6rem; font-weight: normal; letter-spacing: 0.01em; margin-bottom: 6px; }
+  .cover-subtitle { font-size: 1.25rem; font-style: italic; color: var(--muted); margin-bottom: 28px; }
+  .cover-desc { font-size: 1rem; line-height: 1.6; }
+  .cover-rule { width: 64px; height: 2px; background: var(--text); margin: 48px auto; }
+  .cover-details { display: inline-block; align-self: center; text-align: left; font-size: 0.95rem; }
+  .cover-details .row { display: flex; gap: 24px; margin-bottom: 8px; }
+  .cover-details .row span:first-child { width: 110px; font-family: sans-serif; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
 
   /* ── Sections ── */
   h2 { font-size: 1.4rem; margin: 48px 0 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
@@ -110,9 +106,8 @@
 
   @media print {
     h2, h3, h4 { break-after: avoid; }
-    figure, table, pre, .callout, .scores { break-inside: avoid; }
-    .cover { padding-top: 30vh; }
-    .scores { break-after: page; }
+    figure, table, pre, .callout { break-inside: avoid; }
+    .cover { height: calc(100vh - 140px); display: flex; flex-direction: column; justify-content: center; padding: 0; margin: 0; border: none; break-after: page; }
   }
   figure { margin: 24px 0; text-align: center; }
   figure img { max-width: 100%; height: auto; }
@@ -120,35 +115,21 @@
 
   @media (max-width: 600px) {
     body { font-size: 15px; }
-    .scores { flex-direction: column; align-items: center; }
-    .meta { gap: 16px; }
   }
 </style>
 </head>
 <body>
 
 <div class="cover">
-  <h1>RL Trading Arena — Final Report</h1>
-  <p class="subtitle">INTE 42222 Reinforcement Learning &nbsp;|&nbsp; Phase 1 &amp; Phase 2</p>
-  <div class="meta">
-    <span><strong>Student</strong>Hirushan Subasinghe</span>
-    <span><strong>Student No.</strong>IM/2021/101</span>
-    <span><strong>Course</strong>INTE 42222</span>
-    <span><strong>Phase 1</strong>Multi-Armed Bandits</span>
-    <span><strong>Phase 2</strong>Tabular Q-Learning / SARSA</span>
-  </div>
-</div>
-
-<div class="scores">
-  <div class="badge">
-    <div class="label">Phase 1 Score</div>
-    <div class="value">1.6647</div>
-    <div class="sub">avg cumulative reward (5 seeds)</div>
-  </div>
-  <div class="badge">
-    <div class="label">Phase 2 Score</div>
-    <div class="value">0.0605</div>
-    <div class="sub">return − 0.5 × drawdown</div>
+  <p class="cover-course">INTE 42222 &middot; Reinforcement Learning</p>
+  <h1>RL Trading Arena</h1>
+  <p class="cover-subtitle">Final Report</p>
+  <p class="cover-desc">Multi-Armed Bandits and Tabular Q-Learning / SARSA<br>for a Simulated Trading Market</p>
+  <div class="cover-rule"></div>
+  <div class="cover-details">
+    <p class="row"><span>Name</span><span>Hirushan Subasinghe</span></p>
+    <p class="row"><span>Student No.</span><span>IM/2021/101</span></p>
+    <p class="row"><span>Course</span><span>INTE 42222 Reinforcement Learning</span></p>
   </div>
 </div>
 
