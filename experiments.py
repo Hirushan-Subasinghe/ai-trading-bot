@@ -389,8 +389,8 @@ def mdp_learning_curves():
         ("SARSA", AM.SarsaAgent),
         ("Expected SARSA", AM.ExpectedSarsaAgent),
     ]
-    kw = dict(gamma=0.95, eps_start=1.0, eps_end=0.02, eps_decay_episodes=250,
-              alpha_min=0.02, alpha_power=0.6, dd_lambda=0.3)
+    kw = dict(alpha=0.03, gamma=0.95, eps_start=0.5, eps_end=0.10,
+              eps_decay_episodes=200, dd_lambda=0.0, q_init=0.0)
     n_train = H.MDP_N_TRAIN_EPISODES
 
     fig, ax = plt.subplots(figsize=(9, 4))
@@ -443,7 +443,7 @@ def mdp_policy_table():
             agent.update(s, a, r, ns, done)
             s = ns
     agent.set_eval_mode(True)
-    policy = agent.greedy_policy()
+    policy = np.argmax(agent.Q, axis=1)
 
     rows = []
     for m in range(5):
@@ -494,9 +494,7 @@ def mdp_train_vs_heldout():
     print("\n--- Phase 2 train vs held-out ---")
     H._pin_agent_randomness()
     env = TradingEnv(episode_length=H.MDP_EPISODE_LENGTH)
-    kw = dict(gamma=0.95, eps_start=1.0, eps_end=0.02, eps_decay_episodes=250,
-              alpha_min=0.02, alpha_power=0.6, dd_lambda=0.3)
-    agent = AM.QLearningAgent(TradingEnv.N_STATES, TradingEnv.N_ACTIONS, **kw)
+    agent = AM.Agent(TradingEnv.N_STATES, TradingEnv.N_ACTIONS)
     train_returns = []
     for ep in range(H.MDP_N_TRAIN_EPISODES):
         s = env.reset(seed=ep)

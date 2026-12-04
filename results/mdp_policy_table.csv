@@ -1,31 +1,31 @@
 state,momentum,volatility,position,greedy_action
-0,strong down,low vol,flat,FLAT
+0,strong down,low vol,flat,HOLD
 1,strong down,low vol,long,FLAT
 2,strong down,med vol,flat,FLAT
 3,strong down,med vol,long,FLAT
-4,strong down,high vol,flat,HOLD
-5,strong down,high vol,long,FLAT
+4,strong down,high vol,flat,LONG
+5,strong down,high vol,long,HOLD
 6,down,low vol,flat,HOLD
 7,down,low vol,long,HOLD
-8,down,med vol,flat,FLAT
-9,down,med vol,long,FLAT
+8,down,med vol,flat,HOLD
+9,down,med vol,long,HOLD
 10,down,high vol,flat,HOLD
-11,down,high vol,long,FLAT
-12,flat,low vol,flat,HOLD
+11,down,high vol,long,LONG
+12,flat,low vol,flat,FLAT
 13,flat,low vol,long,LONG
 14,flat,med vol,flat,FLAT
-15,flat,med vol,long,HOLD
-16,flat,high vol,flat,FLAT
-17,flat,high vol,long,LONG
-18,up,low vol,flat,LONG
-19,up,low vol,long,HOLD
+15,flat,med vol,long,LONG
+16,flat,high vol,flat,HOLD
+17,flat,high vol,long,HOLD
+18,up,low vol,flat,HOLD
+19,up,low vol,long,LONG
 20,up,med vol,flat,FLAT
 21,up,med vol,long,LONG
 22,up,high vol,flat,HOLD
-23,up,high vol,long,LONG
+23,up,high vol,long,HOLD
 24,strong up,low vol,flat,LONG
-25,strong up,low vol,long,LONG
-26,strong up,med vol,flat,LONG
-27,strong up,med vol,long,LONG
+25,strong up,low vol,long,HOLD
+26,strong up,med vol,flat,FLAT
+27,strong up,med vol,long,HOLD
 28,strong up,high vol,flat,HOLD
-29,strong up,high vol,long,HOLD
+29,strong up,high vol,long,LONG

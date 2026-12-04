@@ -108,6 +108,14 @@
   .bar-fill { height: 100%; border-radius: 3px; background: var(--accent); display: flex; align-items: center; padding-left: 6px; color: #fff; font-size: 0.78rem; }
   .bar-fill.muted { background: var(--muted); }
 
+  @media print {
+    h2, h3, h4 { break-after: avoid; }
+    figure, table, pre, .callout, .scores { break-inside: avoid; }
+  }
+  figure { margin: 24px 0; text-align: center; }
+  figure img { max-width: 100%; height: auto; }
+  figcaption { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+
   @media (max-width: 600px) {
     body { font-size: 15px; }
     .scores { flex-direction: column; align-items: center; }
@@ -121,6 +129,7 @@
   <h1>RL Trading Arena — Final Report</h1>
   <p class="subtitle">INTE 42222 Reinforcement Learning &nbsp;|&nbsp; Phase 1 &amp; Phase 2</p>
   <div class="meta">
+    <span><strong>Student</strong>Hirushan Subasinghe</span>
     <span><strong>Course</strong>INTE 42222</span>
     <span><strong>Phase 1</strong>Multi-Armed Bandits</span>
     <span><strong>Phase 2</strong>Tabular Q-Learning / SARSA</span>
@@ -151,7 +160,7 @@
 <h2>2. Phase 1 — Multi-Armed Bandits</h2>
 
 <h3>2.1 Problem structure</h3>
-<p>Five arms (momentum, mean-reversion, buy-and-hold, stay-in-cash, random) are evaluated over 200 pulls. The market visits three regimes in sequence, each approximately 67 pulls long. The best arm switches at each regime boundary, so an algorithm that memorises early winners is punished badly in later phases. The score is the average cumulative reward across five independent 200-pull runs on fixed seeds.</p>
+<p>Five arms (momentum, mean-reversion, buy-and-hold, stay-in-cash, random) are evaluated over 200 pulls. The market visits three phases in sequence, of 80, 60 and 60 pulls (boundaries at pulls 80 and 140). The best arm switches at each regime boundary, so an algorithm that memorises early winners is punished badly in later phases. The score is the average cumulative reward across five independent 200-pull runs on fixed seeds.</p>
 
 <h3>2.2 Why stationary algorithms fail</h3>
 <p>The baseline <code>EpsilonGreedyBanditAgent</code> (fixed ε = 0.1, sample-average updates) scores <strong>0.207</strong> — below the random agent's <strong>0.338</strong>. This counter-intuitive result has a clean explanation: sample-average updates give equal weight to every past pull. After 60 bull-phase pulls the algorithm locks onto the momentum arm. When the market switches to choppy, momentum becomes a losing arm, but the agent's value estimate for it is so confident (backed by 60 observations) that random exploration almost never dislodges it. A random agent, by contrast, keeps sampling all arms unconditionally and by chance picks the choppy-phase winner often enough to outscore the stale learner.</p>
@@ -178,7 +187,7 @@
 
 <ol>
   <li><strong>Constant step-size value tracking</strong> (α = 0.10): <code>Q[a] ← Q[a] + 0.10·(r − Q[a])</code>. The effective memory window is 1/α ≈ 10 pulls of arm <em>a</em>. This is enough to filter out weekly return noise (σ ≈ 2.7%) while still reacting to a phase switch within a dozen pulls.</li>
-  <li><strong>Global effective-count decay</strong> (γ_d = 0.985): on <em>every</em> pull, all arms' effective counts are multiplied by γ_d, not just the chosen arm. This shrinks neglected arms' effective sample sizes, which enlarges their UCB exploration bonus until they are re-tried. The effective count window is 1/(1 − 0.985) ≈ 67 pulls — matching the phase length almost exactly.</li>
+  <li><strong>Global effective-count decay</strong> (γ_d = 0.985): on <em>every</em> pull, all arms' effective counts are multiplied by γ_d, not just the chosen arm. This shrinks neglected arms' effective sample sizes, which enlarges their UCB exploration bonus until they are re-tried. The effective count window is 1/(1 − 0.985) ≈ 67 pulls — the same order as the 60–80-pull phase lengths, so evidence older than about one phase is largely forgotten.</li>
 </ol>
 
 <pre><code># On every pull (arm a was chosen):
@@ -194,33 +203,23 @@ arm   = argmax(Q + bonus)                   # c = 0.008</code></pre>
   <strong>Key insight:</strong> The global decay (not per-arm) is what makes this algorithm respond to phase changes on neglected arms. If only the chosen arm's count decayed, an arm that was tried early and abandoned would keep a confident (low-bonus) estimate forever. With global decay, every arm's bonus grows proportionally to how long it has been ignored, so the agent periodically re-explores all arms regardless of which one it last chose.
 </div>
 
-<h3>2.5 Learning curves (per-seed cumulative rewards)</h3>
-<div class="curve-wrap">
-  <div class="bar-row">
-    <div class="bar-label">Seed 7</div>
-    <div class="bar-track"><div class="bar-fill" style="width:calc(1.389/2.5*100%)">1.389</div></div>
-  </div>
-  <div class="bar-row">
-    <div class="bar-label">Seed 17</div>
-    <div class="bar-track"><div class="bar-fill" style="width:calc(1.615/2.5*100%)">1.615</div></div>
-  </div>
-  <div class="bar-row">
-    <div class="bar-label">Seed 27</div>
-    <div class="bar-track"><div class="bar-fill" style="width:calc(2.124/2.5*100%)">2.124</div></div>
-  </div>
-  <div class="bar-row">
-    <div class="bar-label">Seed 37</div>
-    <div class="bar-track"><div class="bar-fill" style="width:calc(1.817/2.5*100%)">1.817</div></div>
-  </div>
-  <div class="bar-row">
-    <div class="bar-label">Seed 47</div>
-    <div class="bar-track"><div class="bar-fill" style="width:calc(1.379/2.5*100%)">1.379</div></div>
-  </div>
-  <div class="bar-row">
-    <div class="bar-label"><strong>Mean</strong></div>
-    <div class="bar-track"><div class="bar-fill" style="width:calc(1.665/2.5*100%);background:#1d4ed8"><strong>1.6647</strong></div></div>
-  </div>
-</div>
+<h3>2.5 Learning curves and per-seed results</h3>
+<figure>
+  <img src="../results/bandit_learning_curves.png" alt="Cumulative reward over 200 pulls for Random, baseline epsilon-greedy and the final agent on seed 7">
+  <figcaption>Figure 1. Phase 1 cumulative reward over pulls (seed 7). Dashed lines mark the phase boundaries at pulls 80 and 140.</figcaption>
+</figure>
+<p>The baseline ε-greedy agent climbs during the bull phase and then gives almost everything back once the market turns, ending below zero. The final agent grows more slowly but keeps its gains through the choppy and bear phases. Seed 7 is the agent's weakest evaluation seed; on the other four seeds its lead over random is much larger.</p>
+<figure>
+  <img src="../results/bandit_arm_choices.png" alt="Heatmap of how often each arm was chosen in each 20-pull window">
+  <figcaption>Figure 2. Arms chosen by the final agent in each 20-pull window (seed 7). Red lines mark the phase boundaries.</figcaption>
+</figure>
+<p>The arm-choice heatmap shows the switching behaviour directly: momentum dominates the bull phase, mean-reversion takes over within one window of the switch to the choppy phase, and stay-in-cash becomes the main choice during the bear phase.</p>
+<table>
+  <thead><tr><th>Seed</th><th>7</th><th>17</th><th>27</th><th>37</th><th>47</th><th>Mean</th></tr></thead>
+  <tbody>
+    <tr><td>Cumulative reward</td><td>1.389</td><td>1.615</td><td>2.124</td><td>1.817</td><td>1.379</td><td><strong>1.6647</strong></td></tr>
+  </tbody>
+</table>
 <p>Variance across seeds (0.63× to 1.28× of the mean) reflects the stochastic regime transitions: seed 27 happened to place phase boundaries where the agent had already converged to the right arm, while seeds 7 and 47 had switches that caught the agent mid-convergence. This seed-to-seed noise is exactly why Phase 1 averages over five replicates rather than one.</p>
 
 <h3>2.6 Hyperparameter tuning</h3>
@@ -263,7 +262,12 @@ Q(s, a) ←  Q(s, a)  +  α · (target − Q(s, a))</code></pre>
   </tbody>
 </table>
 
-<p>At matched hyperparameters (α = 0.03, γ = 0.95, ε: 0.5→0.10 linear, q_init = 0.0), Q-learning scores marginally higher than SARSA (0.0346 vs 0.0334). The gap is small but explainable: Q-learning's off-policy greedy target tends to overestimate Q-values slightly (the maximisation bias), but in a 30-state table with heavy noise this overestimation acts as a mild optimism bonus that promotes continued exploration of promising actions. SARSA's on-policy target is in principle lower-variance, but that advantage requires many more visits to each state to materialise — 300 short episodes is not enough for it to dominate.</p>
+<figure>
+  <img src="../results/mdp_learning_curves.png" alt="Training-episode portfolio return for Q-learning, SARSA and Expected SARSA">
+  <figcaption>Figure 3. Phase 2 learning curves: portfolio return per training episode (10-episode rolling mean) at matched hyperparameters.</figcaption>
+</figure>
+
+<p>At matched hyperparameters (α = 0.03, γ = 0.95, ε: 0.5→0.10 linear over 200 episodes, q_init = 0.0, no reward shaping), Q-learning scores marginally higher than SARSA (0.0346 vs 0.0334). The gap is small but explainable: Q-learning's off-policy greedy target tends to overestimate Q-values slightly (the maximisation bias), but in a 30-state table with heavy noise this overestimation acts as a mild optimism bonus that promotes continued exploration of promising actions. SARSA's on-policy target is in principle lower-variance, but that advantage requires many more visits to each state to materialise — 300 short episodes is not enough for it to dominate.</p>
 
 <p>Expected SARSA, which uses the expected value under the ε-greedy policy rather than a single sample, reduces variance further and achieves the lowest drawdown (0.0377) among all standard variants, trading a slightly lower return for stronger risk control.</p>
 
@@ -287,7 +291,20 @@ Q(s, a) ←  Q(s, a)  +  α · (target − Q(s, a))</code></pre>
 
 <p>The harness trains on seeds 0–299 and evaluates on held-out seeds 100000–100049, which the agent never sees during training. The score on the held-out set is <strong>0.0605</strong> (return 0.0816, drawdown 0.0421). This compares favourably with the tuned but non-optimistically-initialised Q-learning agent that scores 0.0346, confirming that the improvements from optimistic init and geometric decay schedule generalise rather than overfit the training seeds.</p>
 
+<figure>
+  <img src="../results/mdp_train_vs_heldout.png" alt="Training-episode return for the final agent with its held-out evaluation mean drawn as a horizontal line">
+  <figcaption>Figure 4. Final agent: training-episode return (10-episode rolling mean) versus its mean return on the 50 held-out episodes.</figcaption>
+</figure>
+
+<p>The mean return over the 300 training episodes is only 0.0120, well below the held-out mean of 0.0816. This gap runs in the opposite direction to overfitting. Training returns include the cost of exploration (ε never drops below 0.10) and the early episodes when the Q-table is still mostly uninformed. In evaluation, exploration is switched off and the agent acts on its fully trained table. The late training episodes, where the policy has settled, already reach the held-out level.</p>
+
 <p>The key reason for good generalisation is that the agent is not memorising specific episode trajectories. The 30-state space is small enough that the Q-table encodes a generalised policy: "in a high-momentum, low-volatility state while long, hold" — a rule that applies regardless of which specific seed generated the episode. The main overfitting risk in tabular RL is tuning hyperparameters on the evaluation seeds, which was explicitly avoided throughout: all grid searches used seeds 200000–200299.</p>
+
+<figure>
+  <img src="../results/mdp_policy_table.png" alt="Grid of the greedy action in each of the 30 states">
+  <figcaption>Figure 5. Greedy policy learned by the final agent across all 30 states.</figcaption>
+</figure>
+<p>Because HOLD keeps the current position, it means "stay flat" in the flat columns and "stay long" in the long columns. Read that way, the policy is selective about entering and patient once in. When flat, it mostly stays out of the market and never enters in medium volatility. It buys mainly on strong upward momentum in low volatility. Once long, it stays long in most states and exits on strong downward momentum in low and medium volatility. One cell looks wrong: buying on strong down momentum in high volatility while flat. That state is rarely visited, so its Q-values rest on very few updates. This is a known limit of a 300-episode tabular learner.</p>
 
 <table>
   <thead><tr><th>Metric</th><th>Value</th></tr></thead>
@@ -320,7 +337,7 @@ Q(s, a) ←  Q(s, a)  +  α · (target − Q(s, a))</code></pre>
 
 <h3>5.3 Risk-adjusted scoring: a correct design choice</h3>
 <p>The scoring function (return − 0.5 × drawdown) has a direct consequence for strategy design. The Buy-and-Hold agent achieves a return of 0.0304 — higher than the random agent — but its max drawdown of 0.1351 gives it a negative score (−0.0371). The RL agent's advantage is not in generating higher raw returns than a passive strategy in a bull phase; it is in <em>cutting exposure in bear and choppy phases</em>, which keeps max drawdown low enough that the return term dominates.</p>
-<p>The final agent achieves a return of 0.0816 (1.8× buy-and-hold) with a drawdown of 0.0421 (3.2× lower than buy-and-hold). This trade-off — earned by learning that action 0 (FLAT) is correct in bear and high-volatility states — is exactly what the scoring function is designed to reward.</p>
+<p>The final agent achieves a return of 0.0816 (2.7× buy-and-hold) with a drawdown of 0.0421 (3.2× lower than buy-and-hold). This trade-off — earned by learning that action 0 (FLAT) is correct in bear and high-volatility states — is exactly what the scoring function is designed to reward.</p>
 
 <!-- ───────────────────────────────────── -->
 <h2>6. Summary of Final Agents</h2>
